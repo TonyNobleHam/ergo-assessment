@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REBA 인체공학적 자세평가 시스템</title>
+    <meta name="description" content="REBA 기반 근골격계 유해요인 조사 및 자세 분석 프로그램. AI 자세 감지를 통한 자동 인체공학적 평가.">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- ═══ Sidebar ═══ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">⚙️</div>
+                    <div class="sidebar-logo-text">
+                        <h1>ErgoREBA</h1>
+                        <span>Ergonomic Assessment</span>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">메뉴</div>
+                <a class="nav-item active" data-page="dashboard" onclick="App.navigateTo('dashboard')">
+                    <span class="nav-item-icon">📊</span>
+                    <span>대시보드</span>
+                </a>
+
+                <div class="nav-section-label">평가 프로세스</div>
+                <a class="nav-item" data-page="step1" onclick="App.navigateTo('step1')">
+                    <span class="nav-step-number">1</span>
+                    <span>기본 정보 입력</span>
+                </a>
+                <a class="nav-item" data-page="step2" onclick="App.navigateTo('step2')">
+                    <span class="nav-step-number">2</span>
+                    <span>작업조건 조사</span>
+                </a>
+                <a class="nav-item" data-page="step3" onclick="App.navigateTo('step3')">
+                    <span class="nav-step-number">3</span>
+                    <span>사진 업로드 & 분석</span>
+                </a>
+                <a class="nav-item" data-page="step4" onclick="App.navigateTo('step4')">
+                    <span class="nav-step-number">4</span>
+                    <span>REBA 평가</span>
+                </a>
+                <a class="nav-item" data-page="step5" onclick="App.navigateTo('step5')">
+                    <span class="nav-step-number">5</span>
+                    <span>유해요인 원인분석</span>
+                </a>
+                <a class="nav-item" data-page="step6" onclick="App.navigateTo('step6')">
+                    <span class="nav-step-number">6</span>
+                    <span>보고서 생성</span>
+                </a>
+
+                <div class="nav-section-label">설정</div>
+                <a class="nav-item" data-page="settings" onclick="App.navigateTo('settings')">
+                    <span class="nav-item-icon">⚙️</span>
+                    <span>Google Sheets 연동</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-footer-btn" onclick="App.resetAssessment()">
+                    <span>🗑️</span>
+                    <span>평가 초기화</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ═══ Main Content ═══ -->
+        <main class="main-content" id="main-content">
+
+            <!-- ─── Dashboard ─── -->
+            <div class="section-page active" id="page-dashboard">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>대시보드</h2>
+                        <p>근골격계 유해요인 조사 현황</p>
+                    </div>
+                    <div class="content-header-actions">
+                        <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                        <button class="btn btn-primary" onclick="App.navigateTo('step1')">
+                            ➕ 새 평가 시작
+                        </button>
+                    </div>
+                </div>
+                <div class="content-body">
+                    <div class="dashboard-hero">
+                        <h2>REBA 인체공학적 자세평가</h2>
+                        <p>사진을 업로드하면 AI가 자동으로 작업자의 자세를 분석하고 REBA 점수를 산출합니다. 근골격계 질환 예방을 위한 유해요인 조사를 시작하세요.</p>
+                        <button class="btn btn-primary btn-lg" onclick="App.navigateTo('step1')">
+                            🚀 새 평가 시작하기
+                        </button>
+                    </div>
+
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">📋</div>
+                            <div class="stat-value" id="stat-total">0</div>
+                            <div class="stat-label">총 평가 수</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚠️</div>
+                            <div class="stat-value" id="stat-high-risk">0</div>
+                            <div class="stat-label">고위험 평가</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📊</div>
+                            <div class="stat-value" id="stat-avg-score">-</div>
+                            <div class="stat-label">평균 REBA 점수</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📅</div>
+                            <div class="stat-value" id="stat-latest">-</div>
+                            <div class="stat-label">최근 평가일</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">최근 평가 내역</h3>
+                                <p class="card-subtitle">저장된 평가 데이터를 확인하세요</p>
+                            </div>
+                        </div>
+                        <div id="recent-assessments">
+                            <p style="color: var(--text-muted); text-align: center; padding: 32px;">
+                                아직 저장된 평가가 없습니다. 새 평가를 시작해보세요.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Step 1: 기본 정보 입력 ─── -->
+            <div class="section-page" id="page-step1">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Step 1. 기본 정보 입력</h2>
+                        <p>유해요인 기본조사표</p>
+                    </div>
+                    <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                </div>
+                <div class="content-body">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">📋 조사 구분</h3>
+                        </div>
+                        <div class="form-check-group mb-16">
+                            <label class="form-check">
+                                <input type="radio" name="surveyType" value="regular" checked> 정기조사
+                            </label>
+                            <label class="form-check">
+                                <input type="radio" name="surveyType" value="irregular"> 수시조사
+                            </label>
+                        </div>
+                        <div id="irregular-reasons" class="hidden">
+                            <div class="form-check-group">
+                                <label class="form-check">
+                                    <input type="checkbox" name="irregularReason" value="msd"> 근골격계질환자 발생시
+                                </label>
+                                <label class="form-check">
+                                    <input type="checkbox" name="irregularReason" value="new-facility"> 새로운 작업·설비도입시
+                                </label>
+                                <label class="form-check">
+                                    <input type="checkbox" name="irregularReason" value="change"> 업무의 양과 작업공정 등 작업환경 변경시
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">📝 기본 정보</h3>
+                        </div>
+                        <div class="form-row mb-16">
+                            <div class="form-group">
+                                <label class="form-label required">조사 일시</label>
+                                <input type="date" class="form-input" id="surveyDate">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label required">조사자</label>
+                                <input type="text" class="form-input" id="investigator" placeholder="조사자 이름">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">부서명</label>
+                            <input type="text" class="form-input" id="department" placeholder="부서명을 입력하세요">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">작업공정명</label>
+                            <input type="text" class="form-input" id="processName" placeholder="작업공정명을 입력하세요">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">작업명</label>
+                            <input type="text" class="form-input" id="taskName" placeholder="작업명을 입력하세요">
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">🏭 가. 작업장 상황 조사</h3>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">작업 설비</label>
+                            <div class="change-status-field">
+                                <div class="form-check-group">
+                                    <label class="form-check">
+                                        <input type="radio" name="equipment" value="unchanged" checked onchange="App.toggleChangeSince(this)"> 변화 없음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="equipment" value="changed" onchange="App.toggleChangeSince(this)"> 변화 있음
+                                    </label>
+                                </div>
+                                <div class="change-since-input" id="equipment-since">
+                                    <input type="text" class="form-input" placeholder="언제부터 변화가 있었나요?" data-field="equipmentSince">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">작업량</label>
+                            <div class="change-status-field">
+                                <div class="form-check-group">
+                                    <label class="form-check">
+                                        <input type="radio" name="workload" value="unchanged" checked onchange="App.toggleChangeSince(this)"> 변화 없음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="workload" value="decreased" onchange="App.toggleChangeSince(this)"> 줄음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="workload" value="increased" onchange="App.toggleChangeSince(this)"> 늘어남
+                                    </label>
+                                </div>
+                                <div class="change-since-input" id="workload-since">
+                                    <input type="text" class="form-input" placeholder="언제부터?" data-field="workloadSince">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">작업 속도</label>
+                            <div class="change-status-field">
+                                <div class="form-check-group">
+                                    <label class="form-check">
+                                        <input type="radio" name="workSpeed" value="unchanged" checked onchange="App.toggleChangeSince(this)"> 변화 없음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="workSpeed" value="decreased" onchange="App.toggleChangeSince(this)"> 줄음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="workSpeed" value="increased" onchange="App.toggleChangeSince(this)"> 늘어남
+                                    </label>
+                                </div>
+                                <div class="change-since-input" id="workSpeed-since">
+                                    <input type="text" class="form-input" placeholder="언제부터?" data-field="workSpeedSince">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">업무 변화</label>
+                            <div class="change-status-field">
+                                <div class="form-check-group">
+                                    <label class="form-check">
+                                        <input type="radio" name="taskChange" value="unchanged" checked onchange="App.toggleChangeSince(this)"> 변화 없음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="taskChange" value="decreased" onchange="App.toggleChangeSince(this)"> 줄음
+                                    </label>
+                                    <label class="form-check">
+                                        <input type="radio" name="taskChange" value="increased" onchange="App.toggleChangeSince(this)"> 늘어남
+                                    </label>
+                                </div>
+                                <div class="change-since-input" id="taskChange-since">
+                                    <input type="text" class="form-input" placeholder="언제부터?" data-field="taskChangeSince">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-nav-footer">
+                        <div></div>
+                        <button class="btn btn-primary" onclick="App.navigateTo('step2')">
+                            다음: 작업조건 조사 →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Step 2: 작업조건 조사 ─── -->
+            <div class="section-page" id="page-step2">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Step 2. 작업조건 조사</h2>
+                        <p>1단계: 작업별 과제 내용 조사 / 2단계: 작업부하 및 빈도</p>
+                    </div>
+                    <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                </div>
+                <div class="content-body">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">📋 1단계: 작업별 과제 내용 조사</h3>
+                            <span class="card-subtitle">(유해요인 조사자 작성)</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">직종명 (Job Title)</label>
+                            <input type="text" class="form-input" id="jobTitle" placeholder="직종명을 입력하세요">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">작업내용 (Tasks)</label>
+                            <textarea class="form-textarea" id="taskDescription" rows="4" placeholder="작업내용을 상세히 기술하세요"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">📊 2단계: 작업부하 및 빈도</h3>
+                            <span class="card-subtitle">(근로자 면담)</span>
+                        </div>
+
+                        <div class="task-load-matrix">
+                            <div class="matrix-card">
+                                <h4>작업 부하 (A)</h4>
+                                <div class="matrix-item"><span>매우 쉬움</span><span class="matrix-item-score">1</span></div>
+                                <div class="matrix-item"><span>쉬움</span><span class="matrix-item-score">2</span></div>
+                                <div class="matrix-item"><span>약간 힘듦</span><span class="matrix-item-score">3</span></div>
+                                <div class="matrix-item"><span>힘듦</span><span class="matrix-item-score">4</span></div>
+                                <div class="matrix-item"><span>매우 힘듦</span><span class="matrix-item-score">5</span></div>
+                            </div>
+                            <div class="matrix-card">
+                                <h4>작업 빈도 (B)</h4>
+                                <div class="matrix-item"><span>아주 가끔 (2개월마다 1~2회)</span><span class="matrix-item-score">1</span></div>
+                                <div class="matrix-item"><span>가끔 (하루 또는 주 2~3일)</span><span class="matrix-item-score">2</span></div>
+                                <div class="matrix-item"><span>자주 (1일 4시간)</span><span class="matrix-item-score">3</span></div>
+                                <div class="matrix-item"><span>계속 (1일 4시간 이상)</span><span class="matrix-item-score">4</span></div>
+                                <div class="matrix-item"><span>초과근무 시간 (1일 8시간 이상)</span><span class="matrix-item-score">5</span></div>
+                            </div>
+                        </div>
+
+                        <div class="card-header mt-16">
+                            <h3 class="card-title">작업별 부하 × 빈도 점수표</h3>
+                            <button class="btn btn-sm btn-secondary" onclick="App.addTaskLoadRow()">+ 행 추가</button>
+                        </div>
+                        <table class="hazard-table" id="task-load-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:40%">작업내용</th>
+                                    <th style="width:18%">작업부하(A)</th>
+                                    <th style="width:18%">작업빈도(B)</th>
+                                    <th style="width:18%">총점수(A×B)</th>
+                                    <th style="width:6%"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="task-load-tbody">
+                                <tr>
+                                    <td><input type="text" placeholder="작업 내용"></td>
+                                    <td><select class="task-load-a" onchange="App.calcTaskLoad(this)"><option value="">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></td>
+                                    <td><select class="task-load-b" onchange="App.calcTaskLoad(this)"><option value="">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></td>
+                                    <td class="task-load-total text-center">-</td>
+                                    <td><button class="btn btn-ghost btn-sm" onclick="App.removeTaskLoadRow(this)">✕</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="step-nav-footer">
+                        <button class="btn btn-secondary" onclick="App.navigateTo('step1')">← 이전</button>
+                        <button class="btn btn-primary" onclick="App.navigateTo('step3')">다음: 사진 업로드 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Step 3: 사진 업로드 & AI 분석 ─── -->
+            <div class="section-page" id="page-step3">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Step 3. 사진 업로드 & AI 분석</h2>
+                        <p>3단계: 유해요인 설명 - 작업 사진 첨부 및 자세 분석</p>
+                    </div>
+                    <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                </div>
+                <div class="content-body">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">📸 직종명</h3>
+                        </div>
+                        <div class="form-group">
+                            <input type="text" class="form-input" id="jobTitleStep3" placeholder="직종명 (Step 2에서 자동 입력됩니다)" readonly>
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">📷 작업 사진 업로드</h3>
+                            <p class="card-subtitle">작업 현장 사진 2장을 업로드하세요 (전신이 보이는 사진 권장)</p>
+                        </div>
+
+                        <div class="photo-upload-grid">
+                            <!-- Photo 1 -->
+                            <div>
+                                <h4 style="margin-bottom:8px; font-size:14px; color:var(--text-secondary)">작업 1 사진</h4>
+                                <div class="photo-upload-zone" id="photo-zone-1" onclick="document.getElementById('photo-input-1').click()" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="App.handlePhotoDrop(event, 1)">
+                                    <input type="file" id="photo-input-1" accept="image/*" hidden onchange="App.handlePhotoSelect(event, 1)">
+                                    <div class="photo-upload-icon" id="photo-icon-1">📸</div>
+                                    <p class="photo-upload-text" id="photo-text-1">클릭하거나 드래그하여<br><strong>사진을 업로드</strong>하세요</p>
+                                    <p class="photo-upload-hint">JPEG, PNG (최대 10MB)</p>
+                                </div>
+                            </div>
+                            <!-- Photo 2 -->
+                            <div>
+                                <h4 style="margin-bottom:8px; font-size:14px; color:var(--text-secondary)">작업 2 사진</h4>
+                                <div class="photo-upload-zone" id="photo-zone-2" onclick="document.getElementById('photo-input-2').click()" ondragover="event.preventDefault(); this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="App.handlePhotoDrop(event, 2)">
+                                    <input type="file" id="photo-input-2" accept="image/*" hidden onchange="App.handlePhotoSelect(event, 2)">
+                                    <div class="photo-upload-icon" id="photo-icon-2">📸</div>
+                                    <p class="photo-upload-text" id="photo-text-2">클릭하거나 드래그하여<br><strong>사진을 업로드</strong>하세요</p>
+                                    <p class="photo-upload-hint">JPEG, PNG (최대 10MB)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">🤖 AI 자세 분석</h3>
+                            <button class="btn btn-primary" id="analyze-btn" onclick="App.runAnalysis()" disabled>
+                                🔍 자세 분석 실행
+                            </button>
+                        </div>
+                        <p class="card-subtitle mb-16">사진을 업로드한 후 '자세 분석 실행' 버튼을 클릭하면 AI가 자동으로 관절 각도를 감지합니다.</p>
+
+                        <div id="analysis-results" class="hidden">
+                            <div class="grid-2" id="analysis-images">
+                                <!-- Analysis canvases will be inserted here -->
+                            </div>
+
+                            <div class="mt-24">
+                                <h4 style="font-size:14px; color:var(--text-primary); margin-bottom:12px">📐 감지된 관절 각도</h4>
+                                <div class="reba-scores-row" id="detected-angles">
+                                    <!-- Angle cards will be inserted here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-nav-footer">
+                        <button class="btn btn-secondary" onclick="App.navigateTo('step2')">← 이전</button>
+                        <button class="btn btn-primary" onclick="App.navigateTo('step4')">다음: REBA 평가 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Step 4: REBA 평가 ─── -->
+            <div class="section-page" id="page-step4">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Step 4. REBA 평가</h2>
+                        <p>자동 산출된 점수 확인 및 수동 보정</p>
+                    </div>
+                    <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                </div>
+                <div class="content-body">
+                    <!-- REBA Final Score -->
+                    <div class="card">
+                        <div class="reba-score-display" id="reba-score-display">
+                            <div class="reba-final-score" id="reba-final-score" style="color: var(--text-muted)">-</div>
+                            <div class="reba-risk-badge" id="reba-risk-badge" style="background: var(--bg-elevated); color: var(--text-muted)">
+                                미평가
+                            </div>
+                            <div class="reba-action-text" id="reba-action-text">사진 분석 또는 수동 입력으로 점수를 산출하세요</div>
+                        </div>
+                    </div>
+
+                    <!-- Segment Scores -->
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">🦴 Group A: 몸통 / 목 / 다리</h3>
+                        </div>
+                        <div class="adjustment-grid">
+                            <div class="angle-input-group">
+                                <label>몸통</label>
+                                <input type="number" id="input-trunk-angle" value="0" min="-30" max="90" step="1" onchange="App.recalculateREBA()">
+                                <span>°</span>
+                            </div>
+                            <div>
+                                <label class="form-check"><input type="checkbox" id="input-trunk-twist" onchange="App.recalculateREBA()"> 비틀림/옆굽힘</label>
+                            </div>
+                            <div class="angle-input-group">
+                                <label>목</label>
+                                <input type="number" id="input-neck-angle" value="0" min="-20" max="60" step="1" onchange="App.recalculateREBA()">
+                                <span>°</span>
+                            </div>
+                            <div>
+                                <label class="form-check"><input type="checkbox" id="input-neck-twist" onchange="App.recalculateREBA()"> 비틀림/옆굽힘</label>
+                            </div>
+                            <div class="angle-input-group">
+                                <label>무릎</label>
+                                <input type="number" id="input-knee-angle" value="0" min="0" max="150" step="1" onchange="App.recalculateREBA()">
+                                <span>°</span>
+                            </div>
+                            <div>
+                                <label class="form-check"><input type="checkbox" id="input-bilateral" checked onchange="App.recalculateREBA()"> 양발 지지</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">💪 Group B: 상완 / 전완 / 손목</h3>
+                        </div>
+                        <div class="adjustment-grid">
+                            <div class="angle-input-group">
+                                <label>상완</label>
+                                <input type="number" id="input-upperarm-angle" value="0" min="-20" max="180" step="1" onchange="App.recalculateREBA()">
+                                <span>°</span>
+                            </div>
+                            <div>
+                                <label class="form-check"><input type="checkbox" id="input-arm-abducted" onchange="App.recalculateREBA()"> 외전</label>
+                                <label class="form-check"><input type="checkbox" id="input-shoulder-raised" onchange="App.recalculateREBA()"> 어깨 올림</label>
+                                <label class="form-check"><input type="checkbox" id="input-arm-supported" onchange="App.recalculateREBA()"> 팔 지지</label>
+                            </div>
+                            <div class="angle-input-group">
+                                <label>전완</label>
+                                <input type="number" id="input-lowerarm-angle" value="90" min="0" max="180" step="1" onchange="App.recalculateREBA()">
+                                <span>°</span>
+                            </div>
+                            <div></div>
+                            <div class="angle-input-group">
+                                <label>손목</label>
+                                <input type="number" id="input-wrist-angle" value="0" min="-30" max="60" step="1" onchange="App.recalculateREBA()">
+                                <span>°</span>
+                            </div>
+                            <div>
+                                <label class="form-check"><input type="checkbox" id="input-wrist-twist" onchange="App.recalculateREBA()"> 비틀림/편향</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">⚖️ 추가 요인</h3>
+                        </div>
+                        <div class="form-row-3">
+                            <div class="form-group">
+                                <label class="form-label">하중/힘 (kg)</label>
+                                <select class="form-select" id="input-load" onchange="App.recalculateREBA()">
+                                    <option value="0">< 5 kg (0점)</option>
+                                    <option value="5">5-10 kg (1점)</option>
+                                    <option value="11">> 10 kg (2점)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">커플링 (잡기 품질)</label>
+                                <select class="form-select" id="input-coupling" onchange="App.recalculateREBA()">
+                                    <option value="good">좋음 (0점)</option>
+                                    <option value="fair">보통 (1점)</option>
+                                    <option value="poor">나쁨 (2점)</option>
+                                    <option value="unacceptable">부적절 (3점)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-check mt-8"><input type="checkbox" id="input-load-sudden" onchange="App.recalculateREBA()"> 급격한 힘</label>
+                            </div>
+                        </div>
+                        <div class="form-check-group mt-8">
+                            <label class="form-check"><input type="checkbox" id="input-static" onchange="App.recalculateREBA()"> 정적 자세 (>1분 유지)</label>
+                            <label class="form-check"><input type="checkbox" id="input-repetitive" onchange="App.recalculateREBA()"> 반복 동작 (>4회/분)</label>
+                            <label class="form-check"><input type="checkbox" id="input-rapid-change" onchange="App.recalculateREBA()"> 급격한 자세 변환</label>
+                        </div>
+                    </div>
+
+                    <!-- Score Breakdown -->
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">📊 점수 산출 상세</h3>
+                            <button class="btn btn-sm btn-primary" onclick="App.recalculateREBA()">🔄 재계산</button>
+                        </div>
+                        <div class="reba-scores-row" id="reba-breakdown">
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">Table A</div>
+                                <div class="reba-segment-score" id="display-tableA">-</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">하중/힘</div>
+                                <div class="reba-segment-score" id="display-load">+0</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">Score A</div>
+                                <div class="reba-segment-score" id="display-scoreA">-</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">Table B</div>
+                                <div class="reba-segment-score" id="display-tableB">-</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">커플링</div>
+                                <div class="reba-segment-score" id="display-coupling">+0</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">Score B</div>
+                                <div class="reba-segment-score" id="display-scoreB">-</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">Score C</div>
+                                <div class="reba-segment-score" id="display-scoreC">-</div>
+                            </div>
+                            <div class="reba-segment-card">
+                                <div class="reba-segment-label">활동</div>
+                                <div class="reba-segment-score" id="display-activity">+0</div>
+                            </div>
+                            <div class="reba-segment-card" style="border-width:2px">
+                                <div class="reba-segment-label">최종 REBA</div>
+                                <div class="reba-segment-score" id="display-final" style="font-size:36px">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-nav-footer">
+                        <button class="btn btn-secondary" onclick="App.navigateTo('step3')">← 이전</button>
+                        <button class="btn btn-primary" onclick="App.navigateTo('step5')">다음: 유해요인 분석 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Step 5: 유해요인 원인분석 ─── -->
+            <div class="section-page" id="page-step5">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Step 5. 유해요인 원인분석</h2>
+                        <p>작업별로 관찰된 유해요인 원인분석</p>
+                    </div>
+                    <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                </div>
+                <div class="content-body">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🔍 유해요인 원인분석표</h3>
+                            <button class="btn btn-sm btn-secondary" onclick="App.addHazardRow()">+ 행 추가</button>
+                        </div>
+                        <table class="hazard-table" id="hazard-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:30%">유해요인</th>
+                                    <th style="width:50%">유해요인에 대한 원인</th>
+                                    <th style="width:14%">위험도</th>
+                                    <th style="width:6%"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="hazard-tbody">
+                                <tr>
+                                    <td><input type="text" placeholder="유해요인"></td>
+                                    <td><input type="text" placeholder="원인 분석"></td>
+                                    <td><select>
+                                        <option value="">-</option>
+                                        <option value="low">낮음</option>
+                                        <option value="medium">중간</option>
+                                        <option value="high">높음</option>
+                                        <option value="critical">매우 높음</option>
+                                    </select></td>
+                                    <td><button class="btn btn-ghost btn-sm" onclick="App.removeHazardRow(this)">✕</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">💡 개선 권고사항</h3>
+                        </div>
+                        <textarea class="form-textarea" id="recommendations" rows="6" placeholder="개선 권고사항을 작성하세요... &#10;예: 작업대 높이 조절, 반복 동작 간격 변경, 보조 도구 도입 등"></textarea>
+                    </div>
+
+                    <div class="step-nav-footer">
+                        <button class="btn btn-secondary" onclick="App.navigateTo('step4')">← 이전</button>
+                        <button class="btn btn-primary" onclick="App.navigateTo('step6')">다음: 보고서 생성 →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Step 6: 보고서 생성 ─── -->
+            <div class="section-page" id="page-step6">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Step 6. 보고서 생성</h2>
+                        <p>종합 보고서 미리보기 및 내보내기</p>
+                    </div>
+                    <div class="content-header-actions">
+                        <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                        <button class="btn btn-secondary" onclick="App.printReport()">🖨️ 인쇄</button>
+                        <button class="btn btn-primary" onclick="App.downloadPDF()">📥 PDF 다운로드</button>
+                    </div>
+                </div>
+                <div class="content-body">
+                    <div class="card mb-16">
+                        <div class="card-header">
+                            <h3 class="card-title">📤 데이터 전송</h3>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="sheets-status">
+                                <span class="sheets-status-dot" id="sheets-status-dot"></span>
+                                <span id="sheets-status-text">Google Sheets 미연동</span>
+                            </div>
+                            <div class="flex gap-16">
+                                <button class="btn btn-secondary" onclick="App.saveToLocal()">💾 로컬 저장</button>
+                                <button class="btn btn-primary" id="submit-sheets-btn" onclick="App.submitToSheets()" disabled>📊 Google Sheets 전송</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">📄 보고서 미리보기</h3>
+                            <button class="btn btn-sm btn-secondary" onclick="App.refreshReportPreview()">🔄 새로고침</button>
+                        </div>
+                        <div class="report-preview-wrapper">
+                            <div id="report-preview-content">
+                                <p style="padding:40px; text-align:center; color:#999;">보고서를 생성하려면 '새로고침' 버튼을 클릭하세요.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-nav-footer">
+                        <button class="btn btn-secondary" onclick="App.navigateTo('step5')">← 이전</button>
+                        <button class="btn btn-success btn-lg" onclick="App.saveAndFinish()">✅ 평가 완료 및 저장</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Settings ─── -->
+            <div class="section-page" id="page-settings">
+                <div class="content-header">
+                    <div class="content-header-left">
+                        <h2>Google Sheets 연동 설정</h2>
+                        <p>평가 데이터를 Google Sheets에 자동 저장합니다</p>
+                    </div>
+                    <button class="mobile-menu-btn" onclick="App.toggleSidebar()">☰</button>
+                </div>
+                <div class="content-body">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🔗 Google Apps Script URL</h3>
+                        </div>
+                        <p class="card-subtitle mb-16">
+                            Google Apps Script 웹 앱 URL을 입력하세요. 설정 방법은 아래 가이드를 참고하세요.
+                        </p>
+                        <div class="form-group">
+                            <label class="form-label">Apps Script Web App URL</label>
+                            <input type="url" class="form-input" id="sheets-url" placeholder="https://script.google.com/macros/s/...../exec">
+                        </div>
+                        <button class="btn btn-primary" onclick="App.saveGoogleSheetsURL()">💾 URL 저장</button>
+                    </div>
+
+                    <div class="card mt-16">
+                        <div class="card-header">
+                            <h3 class="card-title">📖 Google Apps Script 설정 가이드</h3>
+                        </div>
+                        <div style="font-size:14px; color:var(--text-secondary); line-height:1.8">
+                            <ol style="padding-left:20px">
+                                <li><a href="https://script.google.com" target="_blank" style="color:var(--accent-light)">Google Apps Script</a>에 접속합니다.</li>
+                                <li>"새 프로젝트"를 생성합니다.</li>
+                                <li>아래의 코드를 붙여넣기 합니다.</li>
+                                <li>"배포" → "새 배포" → "웹 앱"으로 배포합니다.</li>
+                                <li>배포된 URL을 위 입력란에 붙여넣기 합니다.</li>
+                            </ol>
+                            <div style="margin-top:16px">
+                                <button class="btn btn-sm btn-secondary" onclick="App.copyGASCode()">📋 Apps Script 코드 복사</button>
+                            </div>
+                            <pre id="gas-code" style="background:var(--bg-primary); padding:16px; border-radius:8px; margin-top:12px; overflow-x:auto; font-size:12px; line-height:1.6; color:var(--text-secondary)">
+// Google Apps Script Code
+const SHEET_NAME = 'REBA평가';
+const DRIVE_FOLDER_NAME = 'REBA_Photos';
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEET_NAME);
+      sheet.appendRow([
+        '제출일시', '조사일시', '조사구분', '조사자',
+        '부서명', '작업공정명', '작업명', '직종명',
+        '작업내용', 'Trunk점수', 'Neck점수', 'Legs점수',
+        'UpperArm점수', 'LowerArm점수', 'Wrist점수',
+        'TableA', 'TableB', 'ScoreA', 'ScoreB', 'ScoreC',
+        '최종REBA점수', '위험수준', '필요조치',
+        '사진1_URL', '사진2_URL'
+      ]);
+    }
+
+    // Save photos to Drive
+    let photo1Url = '', photo2Url = '';
+    const folder = getOrCreateFolder(DRIVE_FOLDER_NAME);
+
+    if (data.photo1) {
+      const blob = Utilities.newBlob(
+        Utilities.base64Decode(data.photo1.split(',')[1]),
+        'image/jpeg', 'photo1_' + Date.now() + '.jpg'
+      );
+      const file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,
+        DriveApp.Permission.VIEW);
+      photo1Url = file.getUrl();
+    }
+    if (data.photo2) {
+      const blob = Utilities.newBlob(
+        Utilities.base64Decode(data.photo2.split(',')[1]),
+        'image/jpeg', 'photo2_' + Date.now() + '.jpg'
+      );
+      const file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,
+        DriveApp.Permission.VIEW);
+      photo2Url = file.getUrl();
+    }
+
+    sheet.appendRow([
+      new Date().toISOString(),
+      data.surveyDate, data.surveyType, data.investigator,
+      data.department, data.processName, data.taskName,
+      data.jobTitle, data.taskDescription,
+      data.trunkScore, data.neckScore, data.legsScore,
+      data.upperArmScore, data.lowerArmScore, data.wristScore,
+      data.tableAScore, data.tableBScore,
+      data.scoreA, data.scoreB, data.scoreC,
+      data.finalScore, data.riskLevel, data.actionRequired,
+      photo1Url, photo2Url
+    ]);
+
+    return ContentService.createTextOutput(
+      JSON.stringify({success: true})
+    ).setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService.createTextOutput(
+      JSON.stringify({success: false, error: err.message})
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreateFolder(name) {
+  const folders = DriveApp.getFoldersByName(name);
+  return folders.hasNext()
+    ? folders.next()
+    : DriveApp.createFolder(name);
+}
+
+function doGet() {
+  return ContentService.createTextOutput(
+    JSON.stringify({status: 'ok', message: 'REBA API Active'})
+  ).setMimeType(ContentService.MimeType.JSON);
+}
+                            </pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">AI 모델을 초기화하고 있습니다...</div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Application Scripts -->
+    <script src="js/reba-calculator.js"></script>
+    <script src="js/pose-analyzer.js"></script>
+    <script src="js/report-generator.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
